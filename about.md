@@ -10,7 +10,7 @@
 
 # About
 
-**Provenance Waveform** is an experimental data visualization that transforms the provenance history of an artwork into a soundwave timeline. This visualization thinks of provenance information as a collection of *pulses*, with stronger or weaker signals depending on the specificity of the historical record. As such, it is an attempt to create an usual type of timeline that captures the more difficult to visualize nuances of provenance data. The visualization is made up of two components: pulses and places, described below. Practically it was inspired by Voyant's sound mechanism and Sonic Pi. 
+**Provenance Waveform** is an experimental data visualization that transforms the provenance history of an artwork into a soundwave timeline. This visualization thinks of provenance information as a collection of *pulses*, with stronger or weaker signals depending on the specificity of the historical record. As such, it is an attempt to create an unusual type of timeline that captures the more difficult to visualize nuances of provenance data. The visualization is made up of two components: pulses and places, described below. Practically it was inspired by [Voyant's](https://voyant-tools.org/) pitch and sound feature on the bubbles visualization tool, as well as [Sonic Pi](https://sonic-pi.net/index.html). 
 
 ## Pulses
 
@@ -22,5 +22,5 @@ Locations in the provenance data are automatically geocoded and placed on a map 
 
 ## Try it with your own data
 
-Paste a provenance paragraph from a museum catalogue, upload a CSV or JSON file into the side panel, or start from one of the samples. 
+Paste a provenance paragraph from a museum catalogue, upload a CSV or JSON file into the side panel, or start from one of the samples. The data parser has been designed specifically for provenance data punctuation and conventions, such as "." and ";."
 
