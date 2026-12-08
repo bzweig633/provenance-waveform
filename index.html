@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Provenance Waveform</title>
+  <meta name="description" content="Transforming provenance history into sound.">
+  <script>
+    // Apply the saved theme (or the OS preference on first visit) before the
+    // first paint so there is no flash of the wrong colours.
+    try {
+      var t = localStorage.getItem("pw.theme");
+      if (t !== "light" && t !== "dark") {
+        t = (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark";
+      }
+      document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://unpkg.com" crossorigin>
+  <link rel="stylesheet" href="styles.css" id="appStyles">
+  <!-- Leaflet (map library, ~150KB) is loaded by main.js only when the Map
+       or Both view is opened, or when the pointer approaches those buttons. -->
+  <script defer src="main.js"></script>
+  <script defer src="landing.js"></script>
+</head>
+<body>
+
+<div id="errBox"></div>
+
+<a class="skip-link" href="#explore">Skip to the visualizer</a>
+
+<!-- ============== LANDING: animated example ============== -->
+<header class="landing" id="top">
+  <nav class="landing-nav" aria-label="Page">
+    <a class="landing-brand" href="#top">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1 8 C 3 2, 5 14, 7 8 C 9 2, 11 14, 13 8 L 15 8"/></svg>
+      <span>Provenance Waveform</span>
+    </a>
+    <div class="landing-links">
+      <a href="#about">About</a>
+      <a href="#explore">Visualizer</a>
+      <button class="icon-btn" id="themeBtnTop" type="button" aria-label="Switch theme">
+        <svg class="ico-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5 V3 M8 13 V14.5 M1.5 8 H3 M13 8 H14.5 M3.4 3.4 L4.5 4.5 M11.5 11.5 L12.6 12.6 M3.4 12.6 L4.5 11.5 M11.5 4.5 L12.6 3.4"/></svg>
+        <svg class="ico-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M13 9.5 A5.5 5.5 0 1 1 6.5 3 A4.5 4.5 0 0 0 13 9.5 Z"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="hero-head">
+      <h1 id="heroTitle">Provenance Waveform</h1>
+      <p class="hero-lede">Transforming the history of artworks into sound.</p>
+    </div>
+
+    <figure class="hero-stage" id="heroStage">
+      <div class="hero-stage-head">
+        <div class="hero-art">
+          <span class="hero-art-title" id="heroArtTitle"></span>
+          <span class="hero-art-meta" id="heroArtMeta"></span>
+        </div>
+        <div class="hero-pager" id="heroPager" role="group" aria-label="Choose an example"></div>
+      </div>
+      <svg id="heroWave" aria-hidden="true"></svg>
+      <figcaption class="hero-record">
+        <div class="hero-record-label">Provenance record</div>
+        <p class="hero-record-text" id="heroRecord"></p>
+        <p class="hero-note" id="heroNote" aria-live="polite"></p>
+        <button class="hero-open" id="heroOpenBtn" type="button">Open this example in the visualizer <span aria-hidden="true">&darr;</span></button>
+      </figcaption>
+    </figure>
+
+    <a class="scroll-cue" href="#about" aria-label="Scroll to the project description">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6 L8 10.5 L12.5 6"/></svg>
+    </a>
+  </section>
+</header>
+
+<!-- ============== ABOUT: rendered from about.md ============== -->
+<section class="about" id="about" aria-label="About the project">
+  <article class="prose" id="aboutBody"></article>
+  <div class="about-cta">
+    <a class="cta-btn" href="#explore">Open the visualizer <span aria-hidden="true">&darr;</span></a>
+  </div>
+</section>
+
+<!-- ============== VISUALIZER ============== -->
+<section class="explore" id="explore" aria-label="Visualizer">
+<div class="app-shell" id="appShell">
+
+  <!-- ============== SIDEBAR ============== -->
+  <aside class="sidebar" id="sidebar">
+
+    <div class="sidebar-hero">
+      <div class="hero-bg" aria-hidden="true">
+        <svg viewBox="0 0 280 80" preserveAspectRatio="none">
+          <path id="bgWave1" class="hero-wave-primary"></path>
+          <path id="bgWave2" class="hero-wave-secondary"></path>
+          <path id="bgWave3" class="hero-wave-tertiary"></path>
+          <path id="bgWave4" class="hero-wave-glow"></path>
+        </svg>
+      </div>
+      <div class="hero-content">
+        <div class="hero-title">Provenance Waveform</div>
+        <div class="hero-tag">Transforming the history of artworks into sound.</div>
+      </div>
+    </div>
+
+    <div class="sidebar-scroll">
+
+      <!-- DATA SECTION -->
+      <details class="side-section" open>
+        <summary><span class="ico"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4 H13 M3 8 H13 M3 12 H13"/></svg></span>Data<span class="chev"></span></summary>
+        <div class="side-body">
+          <div class="mode-mini" id="modeMini">
+            <button class="active" data-mode="text">Text</button>
+            <button data-mode="prov">Prov</button>
+            <button data-mode="csv">CSV</button>
+            <button data-mode="json">JSON</button>
+          </div>
+          <textarea id="stripInput" placeholder=""></textarea>
+          <div class="row" style="gap:6px;margin-top:6px;">
+            <button class="primary" id="parseBtn">Parse and load</button>
+            <label class="file-btn">
+              <input type="file" id="fileInput" accept=".csv,.json,.txt">
+              <span>Choose file&hellip;</span>
+            </label>
+          </div>
+          <div class="import-status" id="importStatus"></div>
+          <div class="side-divider">Or load a sample</div>
+          <select class="sample-select" id="sampleSelect"></select>
+        </div>
+      </details>
+
+      <!-- WAVEFORM SECTION -->
+      <details class="side-section" open>
+        <summary><span class="ico"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 8 C 3 2, 5 14, 7 8 C 9 2, 11 14, 13 8 L 15 8"/></svg></span>Waveform<span class="chev"></span></summary>
+        <div class="side-body">
+          <div class="side-label">Wave shape</div>
+          <div class="wave-pills" id="wavePicker"></div>
+        </div>
+      </details>
+
+      <!-- AUDIO SECTION -->
+      <details class="side-section" open>
+        <summary><span class="ico"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 6 L3 10 L5.5 10 L9 13 L9 3 L5.5 6 Z" fill="currentColor" stroke="none"/><path d="M11.5 5.5 Q13 8 11.5 10.5"/></svg></span>Audio<span class="chev"></span></summary>
+        <div class="side-body">
+          <div class="audio-hint">Audio plays during <strong>Play</strong>. A note's pitch comes from how precise its date is, and a move to a new place steps the melody up. Use the speaker icon on the right rail to mute or unmute.</div>
+          <div class="side-label" style="margin-top:10px;">Voice</div>
+          <div class="preset-row" id="voicePicker">
+            <button class="preset-pill active" data-voice="lead">Lead</button>
+            <button class="preset-pill" data-voice="bass">Bass</button>
+          </div>
+          <div class="side-label" style="margin-top:10px;">Filter</div>
+          <div class="preset-row" id="filterTypePicker">
+            <button class="preset-pill active" data-filter="lowpass">Low-pass</button>
+            <button class="preset-pill" data-filter="bandpass">Band-pass</button>
+          </div>
+          <div class="side-label" style="margin-top:10px;">Key</div>
+          <div class="key-row">
+            <select id="scaleRootSelect" class="basemap-select" style="flex:0 0 70px;">
+              <option value="C">C</option>
+              <option value="C#">C#</option>
+              <option value="D" selected>D</option>
+              <option value="D#">D#</option>
+              <option value="E">E</option>
+              <option value="F">F</option>
+              <option value="F#">F#</option>
+              <option value="G">G</option>
+              <option value="G#">G#</option>
+              <option value="A">A</option>
+              <option value="A#">A#</option>
+              <option value="B">B</option>
+            </select>
+            <select id="scaleTypeSelect" class="basemap-select" style="flex:1;">
+              <option value="minor_pentatonic" selected>Minor pentatonic</option>
+              <option value="major_pentatonic">Major pentatonic</option>
+              <option value="minor">Minor (natural)</option>
+              <option value="major">Major</option>
+              <option value="dorian">Dorian</option>
+              <option value="mixolydian">Mixolydian</option>
+            </select>
+          </div>
+          <label class="toggle-row" style="margin-top:10px;">
+            <input type="checkbox" id="droneToggle" checked>
+            <span>Soft drone in the chosen key during Play</span>
+          </label>
+          <div class="side-label" style="margin-top:10px;">Playback speed</div>
+          <div class="speed-control">
+            <input type="range" id="speedSlider" min="0.25" max="5" step="0.05" value="1">
+            <span class="speed-val" id="speedVal">1.0x</span>
+          </div>
+          <div class="side-label" style="margin-top:10px;">Envelope preset</div>
+          <div class="preset-row">
+            <button class="preset-pill" data-p="pluck">Pluck</button>
+            <button class="preset-pill" data-p="pad">Pad</button>
+            <button class="preset-pill" data-p="bell">Bell</button>
+            <button class="preset-pill" data-p="stab">Stab</button>
+          </div>
+          <div class="side-label" style="margin-top:10px;">Envelope (A / D / S / R)</div>
+          <div class="adsr-sliders">
+            <div class="slider-row"><label>A</label><input type="range" id="sA" min="20" max="800" value="120"></div>
+            <div class="slider-row"><label>D</label><input type="range" id="sD" min="20" max="800" value="280"></div>
+            <div class="slider-row"><label>S</label><input type="range" id="sS" min="0" max="100" value="55"></div>
+            <div class="slider-row"><label>R</label><input type="range" id="sR" min="100" max="2000" value="1200"></div>
+          </div>
+        </div>
+      </details>
+
+      <!-- MAP SECTION -->
+      <details class="side-section" open>
+        <summary><span class="ico"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13 L1 11 L1 3 L5 5 M5 13 L5 5 M5 13 L11 11 M5 5 L11 3 M11 11 L11 3 M11 11 L15 13 L15 5 L11 3"/></svg></span>Map<span class="chev"></span></summary>
+        <div class="side-body">
+          <div class="side-label">Basemap</div>
+          <select id="basemapSelect" class="basemap-select">
+            <option value="osm">OpenStreetMap</option>
+            <option value="voyager">Carto Voyager</option>
+            <option value="positron">Carto Positron (light)</option>
+            <option value="darkmatter">Carto Dark Matter</option>
+          </select>
+          <div class="side-label" style="margin-top:10px;">Marker color scale</div>
+          <select id="colorScaleSelect" class="basemap-select">
+            <option value="viridis">Viridis (purple-gold)</option>
+            <option value="plasma">Plasma (purple-yellow)</option>
+            <option value="magma">Magma (black-cream)</option>
+            <option value="cool">Cool (blue-magenta)</option>
+            <option value="warm">Warm (red-yellow)</option>
+            <option value="rainbow">Rainbow</option>
+          </select>
+          <div id="colorScalePreview" class="color-scale-preview"></div>
+          <label class="toggle-row" style="margin-top:10px;">
+            <input type="checkbox" id="showRouteToggle">
+            <span>Show route between locations</span>
+          </label>
+          <div id="routeSpeedWrap" style="display:none;">
+            <div class="side-label" style="margin-top:8px;">Route draw speed</div>
+            <div class="speed-control">
+              <input type="range" id="routeSpeedSlider" min="0.25" max="3" step="0.05" value="1">
+              <span class="speed-val" id="routeSpeedVal">1.0x</span>
+            </div>
+          </div>
+          <label class="toggle-row" style="margin-top:10px;">
+            <input type="checkbox" id="showContextToggle" checked>
+            <span>Show mentioned locations without dates</span>
+          </label>
+          <div class="map-status" id="mapStatus"></div>
+        </div>
+      </details>
+
+    </div>
+
+    <div class="sidebar-foot">
+      <button class="theme-btn" id="themeBtn">Light mode</button>
+    </div>
+
+    <div class="sidebar-resize" id="sidebarResize" aria-label="Resize sidebar"></div>
+
+  </aside>
+
+  <div class="sidebar-scrim" id="sidebarScrim" aria-hidden="true"></div>
+
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar" aria-controls="sidebar">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <path d="M10 3 L5 8 L10 13"/>
+    </svg>
+  </button>
+
+  <!-- ============== CENTER CANVAS ============== -->
+  <main class="canvas">
+
+    <div class="canvas-topbar">
+      <div class="view-toggle" id="viewToggle">
+        <button class="view-btn active" data-view="waveform">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 8 C 3 2, 5 14, 7 8 C 9 2, 11 14, 13 8 L 15 8"/></svg>
+          Waveform
+        </button>
+        <button class="view-btn" data-view="map">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M5 13 L1 11 L1 3 L5 5 M5 13 L5 5 M5 13 L11 11 M5 5 L11 3 M11 11 L11 3 M11 11 L15 13 L15 5 L11 3"/></svg>
+          Map
+        </button>
+        <button class="view-btn" data-view="both">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="5.5" rx="1"/><rect x="2" y="8.5" width="12" height="5.5" rx="1"/></svg>
+          Both
+        </button>
+      </div>
+      <div class="canvas-context" id="tabContext"></div>
+    </div>
+
+    <div class="canvas-body" id="canvasBody" data-view="waveform">
+
+      <section class="view-pane" data-pane="waveform">
+        <div class="pane-header">
+          <div>
+            <div class="pane-title" id="waveTitle">Waveform</div>
+            <div class="pane-sub" id="waveSubtitle"></div>
+          </div>
+          <div class="legend">
+            <div class="legend-item"><div class="legend-line"></div><span>Documented</span></div>
+            <div class="legend-item"><div class="legend-line uncertain"></div><span>Uncertain transfer</span></div>
+            <div class="legend-item"><div class="legend-line dashed"></div><span>Gap</span></div>
+            <div class="legend-item"><div class="legend-amp" aria-hidden="true"></div><span>Taller = more precise date</span></div>
+          </div>
+        </div>
+        <div id="waveBox">
+          <svg id="waveSvg" viewBox="0 0 900 200" preserveAspectRatio="none"></svg>
+          <div class="wave-foot">
+            <span>&larr; less precise / lower pitch</span>
+            <span>more precise / higher pitch &rarr;</span>
+          </div>
+        </div>
+        <div id="detail">Hover for details, click to ping.</div>
+        <div class="kbd-hint">Tab to a dot, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to step through events, <kbd>Enter</kbd> to ping, <kbd>Space</kbd> to play.</div>
+        <div class="stats-row" id="statsRow"></div>
+      </section>
+
+      <section class="view-pane" data-pane="map">
+        <div class="pane-header">
+          <div>
+            <div class="pane-title">Provenance map</div>
+            <div class="pane-sub" id="mapPaneStatus">Markers reveal as events are triggered.</div>
+          </div>
+        </div>
+        <div id="provenanceMap"></div>
+      </section>
+
+    </div>
+
+    <!-- Right-edge action rail -->
+    <div class="action-rail">
+      <button class="rail-btn" id="playBtn" title="Play sequence">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2 L13 8 L3 14 Z"/></svg>
+      </button>
+      <button class="rail-btn" id="pauseBtn" title="Pause" disabled>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="3" width="2.5" height="10" rx="0.5"/><rect x="9.5" y="3" width="2.5" height="10" rx="0.5"/></svg>
+      </button>
+      <button class="rail-btn" id="repeatBtn" title="Repeat sequence">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6 H11 L9 4 M11 6 V8 M13 10 H5 L7 12 M5 10 V8"/>
+        </svg>
+      </button>
+      <button class="rail-btn" id="muteBtn" title="Audio off">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" id="muteIcon">
+          <path d="M3 6 L3 10 L5.5 10 L9 13 L9 3 L5.5 6 Z" fill="currentColor" stroke="none"/>
+          <line x1="11.5" y1="5.5" x2="14.5" y2="10.5"/>
+          <line x1="14.5" y1="5.5" x2="11.5" y2="10.5"/>
+        </svg>
+      </button>
+      <div class="rail-spacer"></div>
+      <button class="rail-btn" id="zoomInBtn" title="Zoom in">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 L14 14 M5 7 H9 M7 5 V9"/></svg>
+      </button>
+      <button class="rail-btn" id="zoomOutBtn" title="Zoom out">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 L14 14 M5 7 H9"/></svg>
+      </button>
+      <button class="rail-btn" id="fitBtn" title="Fit to view">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5 V2 H5 M11 2 H14 V5 M14 11 V14 H11 M5 14 H2 V11"/></svg>
+      </button>
+      <div class="rail-spacer"></div>
+      <button class="rail-btn" id="downloadBtn" title="Download SVG">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 V11 M4.5 7.5 L8 11 L11.5 7.5 M2 13 H14"/></svg>
+      </button>
+    </div>
+
+  </main>
+
+</div>
+</section>
+
+</body>
+</html>
